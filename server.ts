@@ -130,8 +130,14 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Request Logger for Debugging
+  app.use((req, res, next) => {
+    console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
+    next();
+  });
+
   // DB Connection Debug Endpoint
-  app.get("/api/debug/db", async (req, res) => {
+  app.get(["/api/debug/db", "/api/debug/db/"], async (req, res) => {
     const config = {
       host: process.env.MYSQL_HOST,
       user: process.env.MYSQL_USER,
@@ -156,7 +162,11 @@ async function startServer() {
   });
 
   // API Routes
-  app.get("/api/data", async (req, res) => {
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok", time: new Date().toISOString() });
+  });
+
+  app.get(["/api/data", "/api/data/"], async (req, res) => {
     try {
       const [inquiries] = await pool.query("SELECT * FROM inquiries");
       const [resources] = await pool.query("SELECT * FROM resources");
@@ -181,7 +191,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/save", async (req, res) => {
+  app.post(["/api/save", "/api/save/"], async (req, res) => {
     const { dbCategory, ...data } = req.body;
     
     try {
@@ -227,7 +237,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/delete", async (req, res) => {
+  app.post(["/api/delete", "/api/delete/"], async (req, res) => {
     const { id, type } = req.body;
     if (!id) {
       return res.status(400).json({ error: "ID is required for deletion" });
